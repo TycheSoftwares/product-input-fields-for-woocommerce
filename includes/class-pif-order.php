@@ -149,7 +149,7 @@ class PIF_Order {
 				continue;
 			}
 
-			$product_input_fields = ( version_compare( get_option( 'woocommerce_version', null ), '3.0.0', '<' ) ? unserialize( $item[ ALG_WC_PIF_ID . '_' . $scope ] ) : $item->get_meta( '_' . ALG_WC_PIF_ID . '_' . $scope ) ); // phpcs:ignore
+			$product_input_fields = $item->get_meta( '_' . ALG_WC_PIF_ID . '_' . $scope );
 
 			foreach ( $product_input_fields as $product_input_field ) {
 				$values = '';
@@ -166,7 +166,7 @@ class PIF_Order {
 				$image_html = '';
 				if ( '' !== $_value ) {
 					if ( 'checkbox' === $product_input_field['type'] ) {
-						$values = ( 'yes' === $_value ) ? $product_input_field['type_checkbox_yes'] : $product_input_field['type_checkbox_no'];
+						$values = esc_html( ( 'yes' === $_value ) ? $product_input_field['type_checkbox_yes'] : $product_input_field['type_checkbox_no'] );
 					} elseif ( 'file' === $product_input_field['type'] ) {
 						$values = maybe_unserialize( $_value );
 
@@ -183,7 +183,7 @@ class PIF_Order {
 							} else {
 								$img_url = self::pif_get_image_field_url( $values['type'], $values['name'] );
 							}
-							$field_img = ( ! empty( $img_url ) ) ? '<a href="javascript: void(0)" class="alg_image_preview" style="display: inline-block !important;vertical-align: top;margin-right: 5px;"><img class="site-logo" src= "' . esc_html( $img_url ) . '" style="height: ' . esc_html( $height ) . 'px; width: ' . esc_html( $width ) . 'px;" /></a> ' : '';
+							$field_img = ( ! empty( $img_url ) ) ? '<a href="javascript: void(0)" class="alg_image_preview" style="display: inline-block !important;vertical-align: top;margin-right: 5px;"><img class="site-logo" src= "' . esc_url( $img_url ) . '" style="height: ' . absint( $height ) . 'px; width: ' . absint( $width ) . 'px;" /></a> ' : '';
 						}
 
 						$stored_path  = isset( $values['_tmp_name'] ) ? stripslashes( $values['_tmp_name'] ) : '';
@@ -193,16 +193,17 @@ class PIF_Order {
 							array(
 								'alg_wc_pif_download_file' => $stored_name,
 								'alg_wc_pif_download_name' => rawurlencode( $display_name ),
+								'_wpnonce'                 => wp_create_nonce( 'alg_wc_pif_download_file' ),
 							)
 						);
 						$values = ( '' !== $stored_name ) ? '<a href="' . esc_url( $download_url ) . '">' . esc_html( $display_name ) . '</a>' : '';
 					} else {
-						$values = $_value;
+						$values = esc_html( $_value );
 					}
 					if ( $simple_text ) {
-						$html .= "\n" . $title . ': ' . $values;
+						$html .= "\n" . esc_html( $title ) . ': ' . $values;
 					} else {
-						$field_html = '<div class="wc-order-item-variation"><strong>' . $title . ':</strong> ' . $values . '</div>';
+						$field_html = '<div class="wc-order-item-variation"><strong>' . esc_html( $title ) . ':</strong> ' . $values . '</div>';
 						if ( 'file' === $product_input_field['type'] ) {
 							if ( isset( $product_input_field['file_show_thumbnail'] ) && 'yes' === $product_input_field['file_show_thumbnail'] ) {
 								$field_html = '<div class="wc-order-item-variation">' . $values . '</div>';
@@ -215,7 +216,7 @@ class PIF_Order {
 		}
 
 		if ( $echos ) {
-			echo $html; // phpcs:ignore
+			echo wp_kses_post( $html );
 		} else {
 			return $html;
 		}
@@ -484,32 +485,54 @@ class PIF_Order {
 	}
 
 	public static function handle_downloads() {
-		if ( current_user_can( 'edit_posts' ) && isset( $_GET['alg_wc_pif_download_file'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification
-			$file_name  = sanitize_text_field( wp_unslash( $_GET['alg_wc_pif_download_file'] ) ); // phpcs:ignore
-			$file_name  = basename( $file_name );
-			$file_type  = wp_check_filetype( $file_name );
-			$upload_dir = alg_get_uploads_dir( 'product_input_fields' );
+		if ( ! isset( $_GET['alg_wc_pif_download_file'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification
+			return;
+		}
 
-			if ( '' !== $file_type['ext'] && file_exists( $upload_dir . '/' . $file_name ) ) {
-				$file_path = $upload_dir . '/' . $file_name;
-				
-				$download_name = $file_name;
-				if ( isset( $_GET['alg_wc_pif_download_name'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification
-					$original_name = sanitize_file_name( rawurldecode( wp_unslash( $_GET['alg_wc_pif_download_name'] ) ) ); // phpcs:ignore
-					if ( '' !== $original_name ) {
-						$download_name = $original_name;
-					}
-				}
+		if ( ! isset( $_GET['_wpnonce'] ) || ! wp_verify_nonce( sanitize_key( $_GET['_wpnonce'] ), 'alg_wc_pif_download_file' ) ) { // phpcs:ignore WordPress.Security.ValidatedSanitizedInput
+			wp_die( esc_html__( 'Security check failed.', 'product-input-fields-for-woocommerce' ) );
+		}
 
-				header( 'Expires: 0' );
-				header( 'Cache-Control: must-revalidate, post-check=0, pre-check=0' );
-				header( 'Cache-Control: private', false );
-				header( 'Content-disposition: attachment; filename="' . $download_name . '"' );
-				header( 'Content-Transfer-Encoding: binary' );
-				header( 'Content-Length: ' . filesize( $file_path ) );
-				readfile( $file_path ); //phpcs:ignore
-				exit();
+		// Capability check — requires order management permission.
+		if ( ! current_user_can( 'manage_woocommerce' ) && ! current_user_can( 'edit_shop_orders' ) ) {
+			wp_die( esc_html__( 'You do not have permission to download this file.', 'product-input-fields-for-woocommerce' ), 403 );
+		}
+
+		$file_name  = sanitize_text_field( wp_unslash( $_GET['alg_wc_pif_download_file'] ) ); // phpcs:ignore
+		$file_name  = basename( $file_name );
+
+		// IDOR check — verify the file belongs to an order the current user can access.
+		// Filenames are stored as {item_id}_{random}.{ext} — extract the item_id prefix.
+		$parts   = explode( '_', $file_name, 2 );
+		$item_id = absint( $parts[0] ?? 0 );
+		if ( $item_id ) {
+			$order_id = wc_get_order_id_by_order_item_id( $item_id );
+			if ( $order_id && ! current_user_can( 'edit_shop_order', $order_id ) ) {
+				wp_die( esc_html__( 'You do not have permission to access this file.', 'product-input-fields-for-woocommerce' ), 403 );
 			}
+		}
+		$file_type  = wp_check_filetype( $file_name );
+		$upload_dir = alg_get_uploads_dir( 'product_input_fields' );
+
+		if ( '' !== $file_type['ext'] && file_exists( $upload_dir . '/' . $file_name ) ) {
+			$file_path = $upload_dir . '/' . $file_name;
+
+			$download_name = $file_name;
+			if ( isset( $_GET['alg_wc_pif_download_name'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification
+				$original_name = sanitize_file_name( rawurldecode( wp_unslash( $_GET['alg_wc_pif_download_name'] ) ) ); // phpcs:ignore
+				if ( '' !== $original_name ) {
+					$download_name = $original_name;
+				}
+			}
+
+			header( 'Expires: 0' );
+			header( 'Cache-Control: must-revalidate, post-check=0, pre-check=0' );
+			header( 'Cache-Control: private', false );
+			header( 'Content-disposition: attachment; filename="' . $download_name . '"' );
+			header( 'Content-Transfer-Encoding: binary' );
+			header( 'Content-Length: ' . filesize( $file_path ) );
+			readfile( $file_path ); //phpcs:ignore
+			exit();
 		}
 	}
 }

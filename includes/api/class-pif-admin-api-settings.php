@@ -119,6 +119,8 @@ class PIF_Admin_API_Settings extends PIF_Admin_API {
 			return self::return_response( array( 'error' => 'Invalid data format' ) );
 		}
 
+		$data = self::sanitize_settings_data( $data );
+
 		update_option( 'pif_general_settings', $data );
 
 		$response = array(
@@ -166,6 +168,7 @@ class PIF_Admin_API_Settings extends PIF_Admin_API {
 			return self::return_response( array( 'error' => 'Invalid data format' ) );
 		}
 
+		$data   = self::sanitize_field_data( $data );
 		$fields = get_option( 'pif_field_settings', true );
 
 		if ( ! is_array( $fields ) ) {
@@ -202,6 +205,7 @@ class PIF_Admin_API_Settings extends PIF_Admin_API {
 			return self::return_response( array( 'error' => 'Invalid data format' ) );
 		}
 
+		$data   = self::sanitize_field_data( $data );
 		$fields = get_option( 'pif_field_settings', array() );
 		$updated = false;
 		foreach ( $fields as $id => $field ) {

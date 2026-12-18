@@ -113,6 +113,7 @@ class PIF_Product_API extends PIF_Admin_API {
 			return self::return_response( array( 'error' => 'Invalid data format' ) );
 		}
 
+		$data   = self::sanitize_field_data( $data );
 		$fields = get_post_meta( $product_id, 'pif_field_settings', true );
 
 		if ( ! is_array( $fields ) ) {
@@ -179,6 +180,7 @@ class PIF_Product_API extends PIF_Admin_API {
 			return self::return_response( array( 'error' => 'Missing Field ID or Product ID' ) );
 		}
 
+		$data   = self::sanitize_field_data( $data );
 		$fields = get_post_meta( $product_id, 'pif_field_settings', true );
 		$updated = false;
 

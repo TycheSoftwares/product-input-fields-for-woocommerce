@@ -302,9 +302,10 @@ class PIF_Product {
 				$field_required  = isset( $product_input_field['required'] ) && ( true === $product_input_field['required'] || 'yes' === $product_input_field['required'] ) ? true : false;
 
 				// Required.
-				$required = '';
+				$required           = '';
+				$required_html_suffix = '';
 				if ( $field_required ) {
-					$product_input_field['title'] .= pif_get_option( 'frontend_required_html', '&nbsp;<abbr class="required" title="required">*</abbr>' );
+					$required_html_suffix = wp_kses_post( pif_get_option( 'frontend_required_html', '&nbsp;<abbr class="required" title="required">*</abbr>' ) );
 					if ( 'yes' === pif_get_option( 'frontend_required_js', 'yes' ) ) {
 						$required = ' required';
 					}
@@ -316,21 +317,21 @@ class PIF_Product {
 				}
 				$product_input_field['type_datepicker_format'] = isset( $product_input_field['type_datepicker_format'] ) ? esc_attr( $product_input_field['type_datepicker_format'] ) : '';
 				$product_input_field['type_datepicker_format'] = isset( $product_input_field['type_datepicker_format'] ) ? alg_date_format_php_to_js( $product_input_field['type_datepicker_format'] ) : '';
-				$datepicker_year                               = ( isset( $product_input_field['type_datepicker_addyear'] ) && $product_input_field['type_datepicker_addyear'] ) ? 'changeyear="1" yearrange="' . $product_input_field['type_datepicker_yearrange'] . '" ' : '';
+				$datepicker_year                               = ( isset( $product_input_field['type_datepicker_addyear'] ) && $product_input_field['type_datepicker_addyear'] ) ? 'changeyear="1" yearrange="' . esc_attr( $product_input_field['type_datepicker_yearrange'] ) . '" ' : '';
 				// File.
-				$custom_attributes = ( isset( $product_input_field['type'] ) && 'file' === $product_input_field['type'] ) ? ' accept="' . $product_input_field['type_file_accept'] . '"' : '';
+				$custom_attributes = ( isset( $product_input_field['type'] ) && 'file' === $product_input_field['type'] ) ? ' accept="' . esc_attr( $product_input_field['type_file_accept'] ) . '"' : '';
 				// Class and style.
-				$class = ( isset( $product_input_field['class'] ) && '' !== $product_input_field['class'] ? ' class="' . $product_input_field['class'] . '"' : '' );
-				$style = ( isset( $product_input_field['style'] ) && '' !== $product_input_field['style'] ? ' style="' . $product_input_field['style'] . '"' : '' );
+				$class = ( isset( $product_input_field['class'] ) && '' !== $product_input_field['class'] ? ' class="' . esc_attr( $product_input_field['class'] ) . '"' : '' );
+				$style = ( isset( $product_input_field['style'] ) && '' !== $product_input_field['style'] ? ' style="' . esc_attr( $product_input_field['style'] ) . '"' : '' );
 				// Input restrictions.
-				$min       = ( isset( $product_input_field['input_restrictions_min'] ) && '' !== $product_input_field['input_restrictions_min'] ) ? ' min="' . $product_input_field['input_restrictions_min'] . '"' : '';
-				$max       = ( isset( $product_input_field['input_restrictions_max'] ) && '' !== $product_input_field['input_restrictions_max'] ) ? ' max="' . $product_input_field['input_restrictions_max'] . '"' : '';
-				$step      = ( isset( $product_input_field['input_restrictions_step'] ) && '' !== $product_input_field['input_restrictions_step'] ) ? ' step="' . $product_input_field['input_restrictions_step'] . '"' : '';
-				$maxlength = ( isset( $product_input_field['input_restrictions_maxlength'] ) && '' !== $product_input_field['input_restrictions_maxlength'] ) ? ' maxlength="' . $product_input_field['input_restrictions_maxlength'] . '"' : '';
-				$pattern   = ( isset( $product_input_field['input_restrictions_pattern'] ) && '' !== $product_input_field['input_restrictions_pattern'] ) ? ' pattern="' . $product_input_field['input_restrictions_pattern'] . '"' : '';
+				$min       = ( isset( $product_input_field['input_restrictions_min'] ) && '' !== $product_input_field['input_restrictions_min'] ) ? ' min="' . esc_attr( $product_input_field['input_restrictions_min'] ) . '"' : '';
+				$max       = ( isset( $product_input_field['input_restrictions_max'] ) && '' !== $product_input_field['input_restrictions_max'] ) ? ' max="' . esc_attr( $product_input_field['input_restrictions_max'] ) . '"' : '';
+				$step      = ( isset( $product_input_field['input_restrictions_step'] ) && '' !== $product_input_field['input_restrictions_step'] ) ? ' step="' . esc_attr( $product_input_field['input_restrictions_step'] ) . '"' : '';
+				$maxlength = ( isset( $product_input_field['input_restrictions_maxlength'] ) && '' !== $product_input_field['input_restrictions_maxlength'] ) ? ' maxlength="' . esc_attr( $product_input_field['input_restrictions_maxlength'] ) . '"' : '';
+				$pattern   = ( isset( $product_input_field['input_restrictions_pattern'] ) && '' !== $product_input_field['input_restrictions_pattern'] ) ? ' pattern="' . esc_attr( $product_input_field['input_restrictions_pattern'] ) . '"' : '';
 				// Field name and value.
 				$field_name    = ALG_WC_PIF_ID . '_' . $scope . '_' . $field_id;
-				$field_min_qty = ( isset( $product_input_field['field_min_qty'] ) && '' !== $product_input_field['field_min_qty'] ? $product_input_field['field_min_qty'] : 1 );
+				$field_min_qty = absint( isset( $product_input_field['field_min_qty'] ) && '' !== $product_input_field['field_min_qty'] ? $product_input_field['field_min_qty'] : 1 );
 				$_value        = ( self::is_option_enabled( pif_get_option( 'frontend_refill', 'yes' ) ) && isset( $_POST[ $field_name ] ) ) ? sanitize_text_field( wp_unslash( $_POST[ $field_name ] ) ) : $product_input_field['default_value']; // phpcs:ignore
 				$_value        = stripslashes_deep( $_value );
 				$_value        = esc_attr( $_value );
@@ -363,14 +364,14 @@ class PIF_Product {
 						$field_price = isset( $product_input_field['input_restrictions_price'] ) ? $product_input_field['input_restrictions_price'] : 0;
 						$datasets    = '';
 						/** Pricing Option */
-						$field_html = '<input ' . $datasets . $form_cart . $class . $style . ' value="' . $_value . '" data-min_qty="' . $field_min_qty . '" id="' . $field_name . '" ' . $datepicker_year . '
-							firstday="' . ( $product_input_field['type_datepicker_firstday'] ?? '' ) . '"
-							dateformat="' . ( $product_input_field['type_datepicker_format'] ?? '' ) . '" autocomplete="off" 
-							mindate="' . ( $product_input_field['type_datepicker_mindate'] ?? '' ) . '"
-							maxdate="' . ( $product_input_field['type_datepicker_maxdate'] ?? '' ) . '"
-							type="' . ( $product_input_field['type'] ?? 'text' ) . '"
-							display="date" name="' . $field_name . '"
-							placeholder="' . ( $product_input_field['placeholder'] ?? '' ) . '"'
+						$field_html = '<input ' . $datasets . $form_cart . $class . $style . ' value="' . $_value . '" data-min_qty="' . $field_min_qty . '" id="' . esc_attr( $field_name ) . '" ' . $datepicker_year . '
+							firstday="' . esc_attr( $product_input_field['type_datepicker_firstday'] ?? '' ) . '"
+							dateformat="' . esc_attr( $product_input_field['type_datepicker_format'] ?? '' ) . '" autocomplete="off"
+							mindate="' . esc_attr( $product_input_field['type_datepicker_mindate'] ?? '' ) . '"
+							maxdate="' . esc_attr( $product_input_field['type_datepicker_maxdate'] ?? '' ) . '"
+							type="' . esc_attr( $product_input_field['type'] ?? 'text' ) . '"
+							display="date" name="' . esc_attr( $field_name ) . '"
+							placeholder="' . esc_attr( $product_input_field['placeholder'] ?? '' ) . '"'
 							. $custom_attributes . $required . '>';
 						break;
 					case 'weekpicker':
@@ -378,26 +379,26 @@ class PIF_Product {
 						$field_price = isset( $product_input_field['input_restrictions_price'] ) ? $product_input_field['input_restrictions_price'] : 0;
 						$datasets    = '';
 						/** Pricing Option */
-						$field_html = '<input ' . $datasets . $form_cart . $class . $style . ' value="' . $_value . '" data-min_qty="' . $field_min_qty . '" id="' . $field_name . '" ' . $datepicker_year .
-							'firstday="' . $product_input_field['type_datepicker_firstday'] .
-							'" dateformat="' . $product_input_field['type_datepicker_format'] .
-							'" autocomplete="off" mindate="' . $product_input_field['type_datepicker_mindate'] .
-							'" maxdate="' . $product_input_field['type_datepicker_maxdate'] .
-							'" type="' . $product_input_field['type'] .
-							'" display="week" name="' . $field_name .
-							'" placeholder="' . $product_input_field['placeholder'] . '"' . $custom_attributes . $required . '>';
+						$field_html = '<input ' . $datasets . $form_cart . $class . $style . ' value="' . $_value . '" data-min_qty="' . $field_min_qty . '" id="' . esc_attr( $field_name ) . '" ' . $datepicker_year .
+							'firstday="' . esc_attr( $product_input_field['type_datepicker_firstday'] ) .
+							'" dateformat="' . esc_attr( $product_input_field['type_datepicker_format'] ) .
+							'" autocomplete="off" mindate="' . esc_attr( $product_input_field['type_datepicker_mindate'] ) .
+							'" maxdate="' . esc_attr( $product_input_field['type_datepicker_maxdate'] ) .
+							'" type="' . esc_attr( $product_input_field['type'] ) .
+							'" display="week" name="' . esc_attr( $field_name ) .
+							'" placeholder="' . esc_attr( $product_input_field['placeholder'] ) . '"' . $custom_attributes . $required . '>';
 						break;
 					case 'timepicker':
 						/** Pricing Option */
 						$field_price = isset( $product_input_field['input_restrictions_price'] ) ? $product_input_field['input_restrictions_price'] : 0;
 						$datasets    = '';
 						/** Pricing Option */
-						$field_html = '<input ' . $datasets . $form_cart . $class . $style . ' value="' . $_value . '" data-min_qty="' . $field_min_qty . '" id="' . $field_name . '"
-							interval="' . ( $product_input_field['type_timepicker_interval'] ?? '' ) . '"
-							data-timeformat="' . ( $product_input_field['type_timepicker_format'] ?? '' ) . '"
-							autocomplete="off" type="' . ( $product_input_field['type'] ?? 'text' ) . '"
-							display="time" name="' . $field_name . '"
-							placeholder="' . ( $product_input_field['placeholder'] ?? '' ) . '"'
+						$field_html = '<input ' . $datasets . $form_cart . $class . $style . ' value="' . $_value . '" data-min_qty="' . $field_min_qty . '" id="' . esc_attr( $field_name ) . '"
+							interval="' . esc_attr( $product_input_field['type_timepicker_interval'] ?? '' ) . '"
+							data-timeformat="' . esc_attr( $product_input_field['type_timepicker_format'] ?? '' ) . '"
+							autocomplete="off" type="' . esc_attr( $product_input_field['type'] ?? 'text' ) . '"
+							display="time" name="' . esc_attr( $field_name ) . '"
+							placeholder="' . esc_attr( $product_input_field['placeholder'] ?? '' ) . '"'
 							. $custom_attributes . $required . '>';
 						break;
 					case 'textarea':
@@ -406,9 +407,9 @@ class PIF_Product {
 						$condition   = isset( $product_input_field['required_price_character_condition'] ) ? $product_input_field['required_price_character_condition'] : '';
 						$datasets    = '';
 						/** Pricing Option */
-						$field_html = '<textarea ' . $datasets . $form_cart . $maxlength . $class . $style . ' data-min_qty="' . $field_min_qty . '" id="' . $field_name .
-							'" name="' . $field_name .
-							'" placeholder="' . $product_input_field['placeholder'] . '"' . $required . '>' . $_value . '</textarea>';
+						$field_html = '<textarea ' . $datasets . $form_cart . $maxlength . $class . $style . ' data-min_qty="' . $field_min_qty . '" id="' . esc_attr( $field_name ) .
+							'" name="' . esc_attr( $field_name ) .
+							'" placeholder="' . esc_attr( $product_input_field['placeholder'] ) . '"' . $required . '>' . $_value . '</textarea>';
 						break;
 					case 'select':
 						$select_options_raw = isset( $product_input_field['type_select_options'] ) ? $product_input_field['type_select_options']: array();
@@ -423,7 +424,7 @@ class PIF_Product {
 							$key = 0;
 							if ( '' === $_value && '' !== $product_input_field['placeholder'] ) {
 								$_value              = 'placeholder';
-								$select_options_html = '<option value="" selected="selected">' . $product_input_field['placeholder'] . '</option>';
+								$select_options_html = '<option value="" selected="selected">' . esc_html( $product_input_field['placeholder'] ) . '</option>';
 								$default_img         = 'none';
 							}
 							$value = ( '' !== $_value ) ? $_value : key( $select_options );
@@ -431,7 +432,7 @@ class PIF_Product {
 								if ( ! empty( $select_option_title['title'] ) ) {
 									$datasets             = ''; // phpcs:ignore
 									$select_options_html .= '<option ' . $datasets . ' value="' . esc_attr( $select_option_key ) . '" ' . selected( $value, $select_option_key, false ) . '>';
-									$select_options_html .= $select_option_title['title'];
+									$select_options_html .= esc_html( $select_option_title['title'] );
 									$select_options_html .= '</option>';
 								}
 								++$key;
@@ -454,16 +455,16 @@ class PIF_Product {
 								}
 								if ( ! empty( $option_text['title'] ) ) {
 									$datasets             = '';
-									$select_options_html .= '<label for="' . $field_name . '_' . esc_attr( $option_key ) . '" style="display:flex; align-items:center; gap:8px; cursor:pointer;"> 
+									$select_options_html .= '<label for="' . esc_attr( $field_name . '_' . $option_key ) . '" style="display:flex; align-items:center; gap:8px; cursor:pointer;">
 										<input ' . $datasets . $form_cart . $class . $style . '
 											type="radio"
 											value="' . esc_attr( $option_key ) . '"
-											name="' . $field_name . '"
+											name="' . esc_attr( $field_name ) . '"
 											data-min_qty="' . $field_min_qty . '"
-											id="' . $field_name . '_' . esc_attr( $option_key ) . '" ' 
-											. checked( $value, $option_key, false ) . ' 
+											id="' . esc_attr( $field_name . '_' . $option_key ) . '" '
+											. checked( $value, $option_key, false ) . '
 										/>
-										' . $option_text['title'] . '
+										' . esc_html( $option_text['title'] ) . '
 									</label><br>';
 								}
 								++$key;
@@ -482,8 +483,8 @@ class PIF_Product {
 						if ( ! empty( $countries ) ) {
 							$value = ( '' !== $_value ) ? $_value : key( $countries );
 							$style = 'style="max-width:90%;"';
-							$field = '<select ' . $datasets . $form_cart . $style . ' name="' . $field_name . '" data-min_qty="' . $field_min_qty . '" id="' . $field_name . '" class="country_to_state country_select' .
-								( '' !== $product_input_field['class'] ? ' ' . $product_input_field['class'] : '' ) . '">' .
+							$field = '<select ' . $datasets . $form_cart . $style . ' name="' . esc_attr( $field_name ) . '" data-min_qty="' . $field_min_qty . '" id="' . esc_attr( $field_name ) . '" class="country_to_state country_select' .
+								( '' !== $product_input_field['class'] ? ' ' . esc_attr( $product_input_field['class'] ) : '' ) . '">' .
 								'<option value="">' . __( 'Select a country&hellip;', 'woocommerce' ) . '</option>';
 							foreach ( $countries as $ckey => $cvalue ) {
 								$field .= '<option value="' . esc_attr( $ckey ) . '" ' . selected( $value, $ckey, false ) . '>' . __( $cvalue, 'woocommerce' ) . '</option>'; // phpcs:ignore
@@ -501,7 +502,7 @@ class PIF_Product {
 						$input_value           = is_array( $_value ) ? implode( ', ', $_value ) : $_value;
 						$allow_color_typing    = isset( $product_input_field['type_color_allow_typing'] ) && ( true === $product_input_field['type_color_allow_typing'] || 'yes' === $product_input_field['type_color_allow_typing'] ) ? true : false;
 						$color_text_input_html = ( $allow_color_typing ) ? '<input style="margin-right:10px" type="text" class="alg-pif-color-text-input" ' . $form_cart . 'name="" />' : '';
-						$field_html            = '<span class="alg-pif-color-wrapper">' . $color_text_input_html . '<input ' . $datasets . $form_cart . $min . $max . $step . $maxlength . $pattern . $class . $style . ' value="' . $input_value . '" type="' . $product_input_field['type'] . '" name="' . $field_name . '" data-min_qty="' . $field_min_qty . '" id="' . $field_name . '" placeholder="' . $product_input_field['placeholder'] . '"' . $custom_attributes . $required . '></span>';
+						$field_html            = '<span class="alg-pif-color-wrapper">' . $color_text_input_html . '<input ' . $datasets . $form_cart . $min . $max . $step . $maxlength . $pattern . $class . $style . ' value="' . $input_value . '" type="' . esc_attr( $product_input_field['type'] ) . '" name="' . esc_attr( $field_name ) . '" data-min_qty="' . $field_min_qty . '" id="' . esc_attr( $field_name ) . '" placeholder="' . esc_attr( $product_input_field['placeholder'] ) . '"' . $custom_attributes . $required . '></span>';
 						break;
 					default: // number, text, file, password, email, tel etc.s.
 						$field_price                        = isset( $product_input_field['input_restrictions_price'] ) ? $product_input_field['input_restrictions_price'] : '';
@@ -510,14 +511,14 @@ class PIF_Product {
 						$input_value           = is_array( $_value ) ? implode( ', ', $_value ) : $_value;
 
 						$condition   = ( 'number' === $product_input_field['type'] || 'range' === $product_input_field['type'] ) ? $required_price_range_condition : $required_price_character_condition;
-						$field_html  = '<input' . $form_cart . $min . $max . $step . $maxlength . $pattern . $class . $style . ' value="' . $input_value . '" type="' . $product_input_field['type'] . '" name="' . $field_name . '" data-min_qty="' . $field_min_qty . '" id="' . $field_name . '" placeholder="' . $product_input_field['placeholder'] . '"' . $custom_attributes . $required . '>';
+						$field_html  = '<input' . $form_cart . $min . $max . $step . $maxlength . $pattern . $class . $style . ' value="' . $input_value . '" type="' . esc_attr( $product_input_field['type'] ) . '" name="' . esc_attr( $field_name ) . '" data-min_qty="' . $field_min_qty . '" id="' . esc_attr( $field_name ) . '" placeholder="' . esc_attr( $product_input_field['placeholder'] ) . '"' . $custom_attributes . $required . '>';
 						break;
 				}
 
 				$field_html = apply_filters( 'alg_wc_pif_field_html', $field_html, $product_input_field['type'], $product_input_field, $_value, $field_name, $class, $required, $style );
 				$field_id   = $field_name;
 				$template   = pif_get_option( 'frontend_template', '<tr><td><label for="%field_id%">%title%</label></td><td>%field%</td></tr>' );
-				$html      .= str_replace( array( '%field_id%', '%title%', '%field%' ), array( $field_id, $product_input_field['title'], $field_html ), $template );
+				$html      .= str_replace( array( '%field_id%', '%title%', '%field%' ), array( esc_attr( $field_id ), esc_html( $product_input_field['title'] ) . $required_html_suffix, $field_html ), $template );
 			}
 		}
 
